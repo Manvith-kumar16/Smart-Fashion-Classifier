@@ -38,8 +38,8 @@ export const ResultCard: React.FC<ResultCardProps> = ({ result }) => {
                 style={{ width: `${primary.confidence}%` }}
               />
             </div>
-            <span className="text-lg font-bold text-slate-700 min-w-[3rem]">
-              {primary.confidence.toFixed(1)}%
+            <span className="text-lg font-bold text-slate-700 min-w-[4rem]">
+              {primary.confidence.toFixed(2)}%
             </span>
           </div>
           
@@ -66,8 +66,8 @@ export const ResultCard: React.FC<ResultCardProps> = ({ result }) => {
                         style={{ width: `${pred.confidence}%` }}
                       />
                     </div>
-                    <span className="text-slate-500 font-medium w-10 text-right">
-                      {pred.confidence.toFixed(1)}%
+                    <span className="text-slate-500 font-medium w-12 text-right">
+                      {pred.confidence.toFixed(2)}%
                     </span>
                   </div>
                 </div>
@@ -78,8 +78,8 @@ export const ResultCard: React.FC<ResultCardProps> = ({ result }) => {
 
         <div className="mt-8 p-4 bg-gradient-to-br from-brand-pink/5 to-brand-purple/5 rounded-xl border border-brand-purple/10">
           <p className="text-sm text-slate-600 leading-relaxed">
-            <span className="font-bold text-slate-800">AI Insight: </span> 
-            The MODA deep learning model identifies this image as a <span className="font-semibold text-brand-purple">{primary.display_name}</span> with {primary.confidence.toFixed(1)}% confidence based on extracted visual features.
+            <span className="font-bold text-slate-800">AI Insight</span> <br/>
+            "The model identifies this image as a <span className="font-semibold text-brand-purple">{primary.display_name}</span> with {primary.confidence.toFixed(2)}% confidence."
           </p>
         </div>
       </div>

@@ -1,79 +1,95 @@
-# Smart Fashion Classifier
+# 👔 Smart Fashion Classifier
 
-A complete full-stack web application designed for a Neural Networks and Deep Learning mini project to automate fashion product categorization using a custom DeepFashion2 trained model.
+![Status](https://img.shields.io/badge/Status-Active-brightgreen) ![Backend](https://img.shields.io/badge/Backend-FastAPI-blue) ![Frontend](https://img.shields.io/badge/Frontend-React%20%7C%20Vite-blueviolet)
 
-## What it does
+Welcome to the **Smart Fashion Classifier**! This is a full-stack AI application designed to classify fashion images into specific apparel categories with high accuracy. The project combines a modern React frontend with a powerful FastAPI backend, utilizing a custom-trained deep learning model on top of a powerful vision-language backbone.
 
-The application allows users to upload a clothing image and uses a deep learning model to automatically predict its fashion category and confidence score.
+---
 
-## Machine Learning Architecture
+## 🧠 Model Architecture
 
-```text
-Uploaded Image
-       ↓
-MODA Fashion DeepFashion2 (OpenCLIP Pretrained)
-       ↓
-Feature Extraction
-       ↓
-L2 Feature Normalization
-       ↓
-Custom Trained Classification Head
-       ↓
-Softmax
-       ↓
-Fashion Category
-```
+This project leverages a two-part model architecture for optimal performance and transfer learning:
 
-## Dataset
+### 1. Pretrained Backbone (OpenCLIP)
+We use a state-of-the-art pretrained vision-language model as our feature extractor:
+- **Model Name:** `hf-hub:HopitAI/moda-fashion-deepfashion2`
+- **Framework:** OpenCLIP
+- **Purpose:** Extracts rich, high-level feature embeddings from input images. Because it is pre-trained on fashion imagery, it provides an excellent foundation.
 
-This project uses the **DeepFashion2** dataset. 
-*Note: The dataset is ONLY used for training the custom classification head. It is NOT required to run this inference website.*
+### 2. Custom Trained Model (Classification Head)
+On top of the frozen backbone, a custom classification head is trained specifically to output probabilities for our target categories.
+- **Components:** A custom neural network containing Linear layers with Dropout and ReLU activations.
+- **Files Required for Inference:**
+  - `backend/model/smart_fashion_classifier.pth`: The trained checkpoint containing the neural network weights.
+  - `backend/model/classes.npy`: A numpy array containing the class names in the correct index order.
+- **Workflow:** The backend automatically loads the OpenCLIP backbone and attaches this custom head during server initialization.
 
-## Models Used
+---
 
-1. **Pretrained Backbone**: `HopitAI/moda-fashion-deepfashion2` via OpenCLIP
-2. **Custom Classifier**: `smart_fashion_classifier.pth`
-3. **Class Labels**: `classes.npy`
+## 📊 Dataset
 
-## How to add your trained model
+The model takes advantage of the **DeepFashion2** dataset context (via the MODA fashion backbone). DeepFashion2 is a comprehensive fashion dataset with rich annotations, making it ideal for detecting, segmenting, and classifying complex clothing apparel. The custom head is fine-tuned to map the extracted features precisely to our predefined fashion categories.
 
-Before the application can analyze images, you must place your trained model files into the backend:
+---
 
-1. Copy `smart_fashion_classifier.pth` to `backend/model/smart_fashion_classifier.pth`
-2. Copy `classes.npy` to `backend/model/classes.npy`
+## 🚀 Getting Started
 
-If the files are missing, the backend will still start and gracefully report that the model is missing.
+Follow the instructions below to start the application locally. You will need to start both the backend API server and the frontend development server.
 
-## Getting Started
+### 📂 1. Setting up the Backend
+The backend serves the FastAPI application and handles the actual image inference.
 
-### 1. Run the Backend
-
+#### For Linux / macOS:
 ```bash
 cd backend
+# Create and activate virtual environment (if not already done)
+python3 -m venv venv
+source venv/bin/activate
+
+# Install dependencies
 pip install -r requirements.txt
+
+# Start the server (runs on http://localhost:8000)
 uvicorn main:app --reload
 ```
-The FastAPI server will start on `http://localhost:8000`.
 
-### 2. Run the Frontend
+#### For Windows:
+```cmd
+cd backend
+:: Create and activate virtual environment
+python -m venv venv
+.\venv\Scripts\activate
 
-In a new terminal:
+:: Install dependencies
+pip install -r requirements.txt
+
+:: Start the server (runs on http://localhost:8000)
+uvicorn main:app --reload
+```
+
+### 💻 2. Setting up the Frontend
+The frontend is a fast Vite + React application. Open a **new terminal window** and run the following:
+
+#### For Linux / macOS / Windows:
 ```bash
 cd frontend
+
+# Install Node.js dependencies
 npm install
+
+# Start the development server
 npm run dev
 ```
-The React development server will start, typically on `http://localhost:5173`.
+Navigate to the local URL provided by Vite (usually `http://localhost:5173`) in your browser to interact with the web app!
 
-## API Documentation
+---
 
-The backend provides the following endpoints:
+## 📁 Project Structure
 
-- `GET /health` : Returns the status of the server and whether the model is loaded.
-- `POST /predict` : Accepts a multipart form data `file` (image) and returns the top 3 category predictions and confidence scores.
-
-## Built With
-
-- **Frontend**: React, TypeScript, Vite, Tailwind CSS, Lucide React
-- **Backend**: FastAPI, PyTorch, OpenCLIP, Pillow
-- **Deployment Ready**: Vite environment variables and generic CORS setup.
+- `frontend/`: The React + TypeScript + Vite user interface.
+- `backend/`: The FastAPI Python application.
+  - `main.py`: Entry point for the FastAPI API.
+  - `predictor.py`: Image inference logic and data preprocessing.
+  - `model_loader.py`: Handles downloading the OpenCLIP backbone and loading custom checkpoint weights.
+  - `model/`: Directory meant for placing your `smart_fashion_classifier.pth` and `classes.npy` files.
+- `nn-dl-mini-project.ipynb`: Jupyter notebook used for data exploration, model architecture design, and training.

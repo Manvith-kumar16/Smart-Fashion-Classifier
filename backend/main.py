@@ -32,7 +32,8 @@ app.add_middleware(
 async def health_check():
     return {
         "status": "ok",
-        "model_loaded": model_manager.is_loaded
+        "model_loaded": model_manager.is_loaded,
+        "device": model_manager.device
     }
 
 @app.post("/predict")

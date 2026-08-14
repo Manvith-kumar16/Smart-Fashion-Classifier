@@ -74,9 +74,9 @@ function App() {
         
         {/* Status indicator */}
         <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white shadow-sm border border-slate-200">
-          <div className={`w-2 h-2 rounded-full ${!backendReady ? 'bg-red-500' : modelLoaded ? 'bg-emerald-500' : 'bg-amber-500 animate-pulse'}`} />
+          <div className={`w-2 h-2 rounded-full ${(!backendReady || !modelLoaded) ? 'bg-red-500' : 'bg-emerald-500'}`} />
           <span className="text-xs font-medium text-slate-600 hidden sm:inline-block">
-            {!backendReady ? 'Backend Offline' : modelLoaded ? 'AI Ready' : 'Model Missing'}
+            {modelLoaded ? 'AI Model Ready' : 'AI Model Offline'}
           </span>
         </div>
       </header>
@@ -101,7 +101,7 @@ function App() {
             <ServerCrash className="text-red-500 shrink-0 mt-0.5" size={20} />
             <div>
               <h3 className="font-bold text-red-800">Backend unavailable</h3>
-              <p className="text-sm text-red-600 mt-1">Please ensure the FastAPI server is running on localhost:8000.</p>
+              <p className="text-sm text-red-600 mt-1">AI service is currently unavailable. Please start the backend server.</p>
             </div>
           </div>
         )}
@@ -110,9 +110,11 @@ function App() {
           <div className="max-w-xl mx-auto w-full mb-8 p-4 rounded-xl bg-amber-50 border border-amber-100 flex items-start gap-3">
             <Info className="text-amber-500 shrink-0 mt-0.5" size={20} />
             <div>
-              <h3 className="font-bold text-amber-800">AI model not loaded</h3>
+              <h3 className="font-bold text-amber-800">AI Model Not Loaded</h3>
               <p className="text-sm text-amber-700 mt-1">
-                The API is running, but the trained model files (<code className="bg-amber-100 px-1 rounded">smart_fashion_classifier.pth</code> and <code className="bg-amber-100 px-1 rounded">classes.npy</code>) are missing from the <code className="bg-amber-100 px-1 rounded">backend/model/</code> directory. Please upload them to start analyzing images.
+                Please place: <br />
+                <code className="bg-amber-100 px-1 rounded">smart_fashion_classifier.pth</code> and <code className="bg-amber-100 px-1 rounded">classes.npy</code> <br />
+                inside: <code className="bg-amber-100 px-1 rounded">backend/model/</code>
               </p>
             </div>
           </div>
@@ -175,6 +177,36 @@ function App() {
                 )}
               </div>
             ))}
+          </div>
+        </div>
+
+        {/* About Project */}
+        <div className="mt-20 max-w-5xl mx-auto bg-white rounded-2xl p-8 border border-slate-200 shadow-sm">
+          <h2 className="text-2xl font-bold text-slate-900 mb-4">About Smart Fashion Classifier</h2>
+          <p className="text-slate-600 mb-6 leading-relaxed">
+            Smart Fashion Classifier is a Neural Networks and Deep Learning mini project that demonstrates how transfer learning and deep visual features can automate fashion product categorization.
+          </p>
+          <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-6">
+            <div>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Dataset</p>
+              <p className="font-semibold text-slate-800">DeepFashion2</p>
+            </div>
+            <div>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Pretrained Model</p>
+              <p className="font-semibold text-slate-800">MODA Fashion DeepFashion2</p>
+            </div>
+            <div>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Technique</p>
+              <p className="font-semibold text-slate-800">Transfer Learning / Feature Extraction</p>
+            </div>
+            <div>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Custom Classifier</p>
+              <p className="font-semibold text-slate-800">Neural Network</p>
+            </div>
+            <div>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Validation Accuracy</p>
+              <p className="font-semibold text-brand-pink">86.33%</p>
+            </div>
           </div>
         </div>
 

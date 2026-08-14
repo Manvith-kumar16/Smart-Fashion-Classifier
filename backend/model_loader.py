@@ -26,6 +26,13 @@ class ClassificationHead(nn.Module):
 class ModelManager:
     def __init__(self):
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.device_name = torch.cuda.get_device_name(0) if self.device == "cuda" else "CPU"
+        
+        if self.device == "cuda":
+            print(f"Device: CUDA\nGPU: {self.device_name}")
+        else:
+            print("Device: CPU")
+            
         self.backbone = None
         self.preprocess_val = None
         self.classifier_head = None
