@@ -148,7 +148,3 @@ Submit an image file to receive the top 5 predicted article types.
 ```
 
 ---
-
-<div align="center">
-  <p>Built for the Neural Networks and Deep Learning (NNDL) Mini Project.</p>
-</div>
