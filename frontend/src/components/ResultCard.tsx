@@ -54,7 +54,7 @@ export const ResultCard: React.FC<ResultCardProps> = ({ result }) => {
 
         {result.top_predictions && result.top_predictions.length > 1 && (
           <div className="border-t border-slate-100 pt-6 mt-6">
-            <h3 className="text-sm font-bold text-slate-800 mb-4">Top Predictions</h3>
+            <h3 className="text-sm font-bold text-slate-800 mb-4">Top {result.top_predictions.length} Predictions</h3>
             <div className="space-y-3">
               {result.top_predictions.slice(1).map((pred, idx) => (
                 <div key={idx} className="flex items-center justify-between text-sm">

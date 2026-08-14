@@ -5,6 +5,9 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 export interface HealthStatus {
   status: string;
   model_loaded: boolean;
+  model?: string;
+  num_classes?: number;
+  device?: string;
 }
 
 export interface Prediction {
@@ -17,6 +20,11 @@ export interface PredictionResponse {
   success: boolean;
   prediction: Prediction;
   top_predictions: Prediction[];
+}
+
+export interface CategoriesResponse {
+  count: number;
+  categories: string[];
 }
 
 export const checkHealth = async (): Promise<HealthStatus> => {
@@ -40,4 +48,14 @@ export const predictImage = async (file: File): Promise<PredictionResponse> => {
   });
 
   return response.data;
+};
+
+export const getCategories = async (): Promise<CategoriesResponse> => {
+  try {
+    const response = await axios.get<CategoriesResponse>(`${API_URL}/categories`);
+    return response.data;
+  } catch (error) {
+    console.error("Failed to fetch categories", error);
+    return { count: 0, categories: [] };
+  }
 };

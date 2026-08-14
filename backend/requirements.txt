@@ -2,7 +2,8 @@ fastapi
 uvicorn
 python-multipart
 torch
-open_clip_torch
+torchvision
+transformers
 pillow
 numpy
 huggingface_hub

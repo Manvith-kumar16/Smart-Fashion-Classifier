@@ -14,7 +14,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="Smart Fashion Classifier API",
-    description="API for classifying fashion images using a custom DeepFashion2 model.",
+    description="API for classifying fashion images using a Fashion-Product-articleType model.",
     version="1.0.0",
     lifespan=lifespan
 )
@@ -22,7 +22,7 @@ app = FastAPI(
 # Configure CORS for local development
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://localhost:3000"], # Common React/Vite ports
+    allow_origins=["http://localhost:5173", "http://localhost:3000"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -33,7 +33,20 @@ async def health_check():
     return {
         "status": "ok",
         "model_loaded": model_manager.is_loaded,
-        "device": model_manager.device
+        "model": "Fashion-Product-articleType",
+        "num_classes": model_manager.num_classes,
+        "device": model_manager.device.type if hasattr(model_manager.device, 'type') else str(model_manager.device)
+    }
+
+@app.get("/categories")
+async def get_categories():
+    if not model_manager.is_loaded:
+        raise HTTPException(status_code=503, detail="Model is not loaded.")
+    
+    categories = list(model_manager.model.config.id2label.values())
+    return {
+        "count": len(categories),
+        "categories": categories
     }
 
 @app.post("/predict")
@@ -45,12 +58,12 @@ async def predict(file: UploadFile = File(...)):
         )
 
     # Validate file extension
-    allowed_extensions = ["jpg", "jpeg", "png"]
+    allowed_extensions = ["jpg", "jpeg", "png", "webp"]
     file_ext = file.filename.split(".")[-1].lower() if file.filename else ""
     if file_ext not in allowed_extensions:
         raise HTTPException(
             status_code=400, 
-            detail="Invalid file type. Only JPG, JPEG, and PNG are supported."
+            detail="Invalid file type. Only JPG, JPEG, PNG, and WEBP are supported."
         )
 
     # Read image bytes

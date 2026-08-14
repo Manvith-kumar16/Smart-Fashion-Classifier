@@ -1,13 +1,18 @@
 import { useEffect, useState } from 'react';
 import { UploadCard } from './components/UploadCard';
 import { ResultCard } from './components/ResultCard';
-import { checkHealth, predictImage } from './services/api';
+import { checkHealth, predictImage, getCategories } from './services/api';
 import type { PredictionResponse } from './services/api';
-import { Brain, ArrowRight, Info, ServerCrash, Sparkles } from 'lucide-react';
+import { Brain, ArrowRight, Info, ServerCrash, Sparkles, Search } from 'lucide-react';
 
 function App() {
   const [modelLoaded, setModelLoaded] = useState<boolean | null>(null);
   const [backendReady, setBackendReady] = useState<boolean>(true);
+  const [modelName, setModelName] = useState<string>('Fashion-Product-articleType');
+  const [numClasses, setNumClasses] = useState<number>(141);
+  const [categories, setCategories] = useState<string[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<PredictionResponse | null>(null);
@@ -21,6 +26,14 @@ function App() {
       } else {
         setBackendReady(true);
         setModelLoaded(health.model_loaded);
+        if (health.model) setModelName(health.model);
+        if (health.num_classes) setNumClasses(health.num_classes);
+        
+        // Fetch categories if backend is ready
+        const cats = await getCategories();
+        if (cats.categories.length > 0) {
+          setCategories(cats.categories);
+        }
       }
     };
     verifyHealth();
@@ -43,7 +56,6 @@ function App() {
       if (prediction.success) {
         setResult(prediction);
       } else {
-        // Handle error from backend if any
         setError("Analysis failed. Please try again.");
       }
     } catch (err: any) {
@@ -53,6 +65,10 @@ function App() {
       setIsLoading(false);
     }
   };
+
+  const filteredCategories = categories.filter(c => 
+    c.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   return (
     <div className="min-h-screen flex flex-col relative overflow-hidden bg-slate-50">
@@ -68,7 +84,7 @@ function App() {
             <Brain size={20} />
           </div>
           <span className="font-bold text-xl tracking-tight text-slate-800">
-            Smart Fashion AI
+            Smart Fashion Classifier
           </span>
         </div>
         
@@ -87,11 +103,11 @@ function App() {
         {/* Hero Section */}
         <div className="text-center max-w-3xl mx-auto mb-16 animate-in slide-in-from-bottom-4 fade-in duration-700">
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-slate-900 tracking-tight mb-6 leading-tight">
-            Turn Fashion Images Into <br/>
-            <span className="text-gradient">Smart Categories</span>
+            Smart Fashion Classifier <br/>
+            <span className="text-gradient">AI-Powered Fashion Product Recognition</span>
           </h1>
           <p className="text-lg md:text-xl text-slate-600 mb-8 max-w-2xl mx-auto leading-relaxed">
-            Upload a clothing image and let our DeepFashion2 trained AI automatically identify its fashion category in seconds with state-of-the-art precision.
+            Upload a fashion product image and let AI identify its article type instantly.
           </p>
         </div>
 
@@ -112,8 +128,7 @@ function App() {
             <div>
               <h3 className="font-bold text-amber-800">AI Model Not Loaded</h3>
               <p className="text-sm text-amber-700 mt-1">
-                Please place: <br />
-                <code className="bg-amber-100 px-1 rounded">smart_fashion_classifier.pth</code> and <code className="bg-amber-100 px-1 rounded">classes.npy</code> <br />
+                Please place the {modelName} model files <br />
                 inside: <code className="bg-amber-100 px-1 rounded">backend/model/</code>
               </p>
             </div>
@@ -154,6 +169,48 @@ function App() {
         {/* Results */}
         {result && <ResultCard result={result} />}
 
+        {/* Supported Categories Section */}
+        {categories.length > 0 && (
+          <div className="mt-32 max-w-5xl mx-auto">
+            <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+              <div>
+                <h2 className="text-2xl font-bold text-slate-900">
+                  Supported Categories
+                </h2>
+                <p className="text-slate-500 text-sm mt-1">
+                  Our AI is trained to recognize {categories.length} distinct fashion article types.
+                </p>
+              </div>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                <input 
+                  type="text" 
+                  placeholder="Search categories..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10 pr-4 py-2 border border-slate-200 rounded-full focus:outline-none focus:border-brand-purple focus:ring-1 focus:ring-brand-purple text-sm w-full md:w-64"
+                />
+              </div>
+            </div>
+            
+            <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm max-h-96 overflow-y-auto custom-scrollbar">
+              {filteredCategories.length > 0 ? (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+                  {filteredCategories.map((cat, idx) => (
+                    <div key={idx} className="px-3 py-2 bg-slate-50 border border-slate-100 rounded-lg text-sm text-slate-700 font-medium capitalize">
+                      {cat.replace(/_/g, ' ')}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-10 text-slate-500">
+                  No categories found matching "{searchQuery}"
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* How it works section */}
         <div className="mt-32 max-w-5xl mx-auto">
           <h2 className="text-2xl font-bold text-center text-slate-900 mb-12">
@@ -161,10 +218,10 @@ function App() {
           </h2>
           <div className="grid md:grid-cols-4 gap-8">
             {[
-              { num: '01', title: 'Upload', desc: 'Upload a clothing image from your device.' },
-              { num: '02', title: 'Analyze', desc: 'Our deep learning model extracts visual fashion features.' },
-              { num: '03', title: 'Classify', desc: 'The neural network predicts the exact clothing category.' },
-              { num: '04', title: 'Result', desc: 'Get the category and confidence score instantly.' },
+              { num: '01', title: 'Upload', desc: 'Upload a fashion product image.' },
+              { num: '02', title: 'Analyze', desc: 'The pretrained deep learning model extracts visual features.' },
+              { num: '03', title: 'Classify', desc: 'The model predicts the most likely fashion article type.' },
+              { num: '04', title: 'Result', desc: 'Get the predicted category and confidence instantly.' },
             ].map((step, i) => (
               <div key={i} className="relative group">
                 <div className="text-6xl font-black text-slate-100 mb-4 transition-colors group-hover:text-brand-pink/10">
@@ -182,30 +239,34 @@ function App() {
 
         {/* About Project */}
         <div className="mt-20 max-w-5xl mx-auto bg-white rounded-2xl p-8 border border-slate-200 shadow-sm">
-          <h2 className="text-2xl font-bold text-slate-900 mb-4">About Smart Fashion Classifier</h2>
+          <h2 className="text-2xl font-bold text-slate-900 mb-4">About the Project</h2>
           <p className="text-slate-600 mb-6 leading-relaxed">
-            Smart Fashion Classifier is a Neural Networks and Deep Learning mini project that demonstrates how transfer learning and deep visual features can automate fashion product categorization.
+            Smart Fashion Classifier is a Neural Networks and Deep Learning mini project that demonstrates how a pretrained deep learning vision model can be used for automatic fashion product classification.
           </p>
           <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-6">
             <div>
               <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Dataset</p>
-              <p className="font-semibold text-slate-800">DeepFashion2</p>
+              <p className="font-semibold text-slate-800">Fashion Product Images Dataset</p>
             </div>
             <div>
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Pretrained Model</p>
-              <p className="font-semibold text-slate-800">MODA Fashion DeepFashion2</p>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Classification Target</p>
+              <p className="font-semibold text-slate-800">articleType</p>
+            </div>
+            <div>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Classes</p>
+              <p className="font-semibold text-slate-800">{numClasses}</p>
+            </div>
+            <div>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Model</p>
+              <p className="font-semibold text-slate-800 truncate" title={modelName}>{modelName}</p>
+            </div>
+            <div>
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Architecture</p>
+              <p className="font-semibold text-slate-800">SigLIP-based image classification</p>
             </div>
             <div>
               <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Technique</p>
-              <p className="font-semibold text-slate-800">Transfer Learning / Feature Extraction</p>
-            </div>
-            <div>
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Custom Classifier</p>
-              <p className="font-semibold text-slate-800">Neural Network</p>
-            </div>
-            <div>
-              <p className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Validation Accuracy</p>
-              <p className="font-semibold text-brand-pink">86.33%</p>
+              <p className="font-semibold text-brand-pink">Transfer Learning</p>
             </div>
           </div>
         </div>
@@ -228,7 +289,7 @@ function App() {
             <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">React</span>
             <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">FastAPI</span>
             <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">PyTorch</span>
-            <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">OpenCLIP</span>
+            <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-semibold">Transformers</span>
           </div>
         </div>
       </footer>

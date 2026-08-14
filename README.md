@@ -1,95 +1,173 @@
-# 👔 Smart Fashion Classifier
+# Smart Fashion Classifier
 
-![Status](https://img.shields.io/badge/Status-Active-brightgreen) ![Backend](https://img.shields.io/badge/Backend-FastAPI-blue) ![Frontend](https://img.shields.io/badge/Frontend-React%20%7C%20Vite-blueviolet)
+## Overview
 
-Welcome to the **Smart Fashion Classifier**! This is a full-stack AI application designed to classify fashion images into specific apparel categories with high accuracy. The project combines a modern React frontend with a powerful FastAPI backend, utilizing a custom-trained deep learning model on top of a powerful vision-language backbone.
+E-commerce platforms receive large numbers of fashion product images. Manually categorizing products is time-consuming and can lead to inconsistent categorization. 
 
----
+Smart Fashion Classifier automatically predicts the fashion article type from a product image using a modern deep learning vision model. 
 
-## 🧠 Model Architecture
+## Features
 
-This project leverages a two-part model architecture for optimal performance and transfer learning:
+- AI fashion image classification
+- 141 article types
+- Men and women fashion products
+- Boys and girls products
+- Unisex products
+- Top-5 predictions
+- Confidence scores
+- Drag-and-drop image upload
+- FastAPI inference API
+- React frontend
+- Local pretrained model
 
-### 1. Pretrained Backbone (OpenCLIP)
-We use a state-of-the-art pretrained vision-language model as our feature extractor:
-- **Model Name:** `hf-hub:HopitAI/moda-fashion-deepfashion2`
-- **Framework:** OpenCLIP
-- **Purpose:** Extracts rich, high-level feature embeddings from input images. Because it is pre-trained on fashion imagery, it provides an excellent foundation.
+## Dataset
 
-### 2. Custom Trained Model (Classification Head)
-On top of the frozen backbone, a custom classification head is trained specifically to output probabilities for our target categories.
-- **Components:** A custom neural network containing Linear layers with Dropout and ReLU activations.
-- **Files Required for Inference:**
-  - `backend/model/smart_fashion_classifier.pth`: The trained checkpoint containing the neural network weights.
-  - `backend/model/classes.npy`: A numpy array containing the class names in the correct index order.
-- **Workflow:** The backend automatically loads the OpenCLIP backbone and attaches this custom head during server initialization.
+This project utilizes the **Fashion Product Images Dataset** context for classification targets. 
 
----
+The dataset contains approximately 44K product records and metadata including gender, master category, subcategory, article type, colour, season, year and usage.
 
-## 📊 Dataset
+- **Target:** `articleType`
 
-The model takes advantage of the **DeepFashion2** dataset context (via the MODA fashion backbone). DeepFashion2 is a comprehensive fashion dataset with rich annotations, making it ideal for detecting, segmenting, and classifying complex clothing apparel. The custom head is fine-tuned to map the extracted features precisely to our predefined fashion categories.
+*Note: The dataset was used for evaluation and development. It is NOT required at runtime, as the application relies entirely on the fine-tuned pretrained model.*
 
----
+## Pretrained Model
 
-## 🚀 Getting Started
+- **Model:** `prithivMLmods/Fashion-Product-articleType`
 
-Follow the instructions below to start the application locally. You will need to start both the backend API server and the frontend development server.
+The model is based on the SigLIP vision architecture and is already fine-tuned for 141 fashion article types. The local model is stored in:
 
-### 📂 1. Setting up the Backend
-The backend serves the FastAPI application and handles the actual image inference.
+`backend/model/`
 
-#### For Linux / macOS:
+## Model Files
+
+The `backend/model/` directory must contain:
+- `model.safetensors`: The model weights.
+- `config.json`: The model architecture and label mappings (id2label).
+- `preprocessor_config.json`: Configuration for the AutoImageProcessor.
+- `class_mapping.json`: A reference file containing the mapping of class indices to names.
+
+## Architecture
+
+User
+ ↓
+React Frontend
+ ↓
+FastAPI
+ ↓
+AutoImageProcessor
+ ↓
+Fashion Product Article Type Model
+ ↓
+Softmax
+ ↓
+Top-5 Predictions
+ ↓
+Frontend
+
+## Backend Setup
+
 ```bash
 cd backend
-# Create and activate virtual environment (if not already done)
 python3 -m venv venv
 source venv/bin/activate
-
-# Install dependencies
 pip install -r requirements.txt
-
-# Start the server (runs on http://localhost:8000)
-uvicorn main:app --reload
+python -m uvicorn main:app --reload
 ```
 
-#### For Windows:
-```cmd
-cd backend
-:: Create and activate virtual environment
-python -m venv venv
-.\venv\Scripts\activate
+## Frontend Setup
 
-:: Install dependencies
-pip install -r requirements.txt
-
-:: Start the server (runs on http://localhost:8000)
-uvicorn main:app --reload
-```
-
-### 💻 2. Setting up the Frontend
-The frontend is a fast Vite + React application. Open a **new terminal window** and run the following:
-
-#### For Linux / macOS / Windows:
 ```bash
 cd frontend
-
-# Install Node.js dependencies
 npm install
-
-# Start the development server
 npm run dev
 ```
-Navigate to the local URL provided by Vite (usually `http://localhost:5173`) in your browser to interact with the web app!
 
----
+## API
 
-## 📁 Project Structure
+### `GET /health`
+Returns the status of the backend and whether the model is loaded successfully.
+```json
+{
+    "status": "ok",
+    "model_loaded": true,
+    "model": "Fashion-Product-articleType",
+    "num_classes": 141,
+    "device": "cpu"
+}
+```
 
-- `frontend/`: The React + TypeScript + Vite user interface.
-- `backend/`: The FastAPI Python application.
-  - `main.py`: Entry point for the FastAPI API.
-  - `predictor.py`: Image inference logic and data preprocessing.
-  - `model_loader.py`: Handles downloading the OpenCLIP backbone and loading custom checkpoint weights.
-  - `model/`: Directory meant for placing your `smart_fashion_classifier.pth` and `classes.npy` files.
-- `nn-dl-mini-project.ipynb`: Jupyter notebook used for data exploration, model architecture design, and training.
+### `GET /categories`
+Returns all 141 supported fashion article type categories dynamically loaded from the model config.
+```json
+{
+    "count": 141,
+    "categories": [
+        "Tshirts",
+        "Shirts",
+        "Casual Shoes",
+        ...
+    ]
+}
+```
+
+### `POST /predict`
+Submit an image file to receive the top 5 predicted article types.
+**Request:** `multipart/form-data` with `file` key.
+**Response:**
+```json
+{
+    "success": true,
+    "prediction": {
+        "category": "Tshirts",
+        "display_name": "Tshirts",
+        "confidence": 94.52
+    },
+    "top_predictions": [
+        {
+            "category": "Tshirts",
+            "display_name": "Tshirts",
+            "confidence": 94.52
+        },
+        ...
+    ]
+}
+```
+
+## Model Integration
+
+The backend loads the model from the local `backend/model/` directory using Hugging Face Transformers' `AutoImageProcessor.from_pretrained()` and `AutoModelForImageClassification.from_pretrained()`. 
+
+The model is loaded once at application startup to ensure fast inference speeds.
+
+## Project Structure
+```
+backend/
+├── model/
+│   ├── class_mapping.json
+│   ├── config.json
+│   ├── model.safetensors
+│   └── preprocessor_config.json
+├── main.py
+├── model_loader.py
+├── predictor.py
+└── requirements.txt
+frontend/
+├── src/
+│   ├── components/
+│   ├── services/
+│   ├── App.tsx
+│   └── main.tsx
+├── package.json
+└── tailwind.config.js
+```
+
+## Evaluation
+
+The model was evaluated separately on the Fashion Product Images Dataset to ensure accuracy on the 141 classes. 
+
+## Limitations
+
+- Prediction quality heavily depends on image quality, lighting, and angle.
+- Some visually similar fashion categories can be difficult to distinguish.
+- Confidence is a model probability score via softmax, not an absolute guarantee.
+- Model performance depends on the distribution of the input images compared to the training dataset.

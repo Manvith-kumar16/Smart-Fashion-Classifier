@@ -5,35 +5,32 @@ from model_loader import model_manager
 
 def predict_image(image_bytes: bytes):
     if not model_manager.is_loaded:
-        return {"error": "Model is not loaded. Please upload the model files."}
+        return {"error": "Model is not loaded. Please ensure the model files are present in backend/model/."}
 
     try:
         # Load and convert image to RGB
         image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
         
         # Preprocess the image
-        input_tensor = model_manager.preprocess_val(image).unsqueeze(0).to(model_manager.device)
+        inputs = model_manager.processor(images=image, return_tensors="pt")
+        
+        # Move inputs to device
+        inputs = {k: v.to(model_manager.device) for k, v in inputs.items()}
 
         with torch.no_grad():
-            # Extract features using OpenCLIP backbone
-            features = model_manager.backbone.encode_image(input_tensor)
+            outputs = model_manager.model(**inputs)
             
-            # Normalize features (L2 normalization)
-            features = features / features.norm(dim=-1, keepdim=True).clamp(min=1e-8)
+            # Get probabilities using softmax
+            probabilities = torch.softmax(outputs.logits, dim=-1)[0]
             
-            # Pass through custom classification head
-            outputs = model_manager.classifier_head(features)
-            
-            # Get probabilities
-            probabilities = torch.softmax(outputs, dim=1)[0]
-            
-            # Get top predictions
-            top_probs, top_indices = torch.topk(probabilities, min(3, len(model_manager.class_names)))
+            # Get top 5 predictions
+            top_probs, top_indices = torch.topk(probabilities, k=min(5, len(probabilities)), dim=-1)
             
             # Format results
             top_predictions = []
             for prob, idx in zip(top_probs, top_indices):
-                category = model_manager.class_names[idx.item()]
+                label_id = idx.item()
+                category = model_manager.model.config.id2label[label_id]
                 display_name = format_display_name(category)
                 confidence = round(prob.item() * 100, 2)
                 top_predictions.append({
@@ -51,8 +48,9 @@ def predict_image(image_bytes: bytes):
             }
             
     except Exception as e:
-        return {"error": str(e)}
+        import traceback
+        traceback.print_exc()
+        return {"error": "Inference failure: " + str(e)}
 
 def format_display_name(category: str) -> str:
-    # Converts "short_sleeve_top" to "Short Sleeve Top"
     return category.replace("_", " ").title()

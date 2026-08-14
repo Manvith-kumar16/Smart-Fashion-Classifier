@@ -1,89 +1,61 @@
-import os
 import torch
-import torch.nn as nn
-import open_clip
-import numpy as np
+from pathlib import Path
+from transformers import AutoImageProcessor, AutoModelForImageClassification
+import json
 
-# Define paths
-MODEL_DIR = os.path.join(os.path.dirname(__file__), "model")
-MODEL_PATH = os.path.join(MODEL_DIR, "smart_fashion_classifier.pth")
-CLASSES_PATH = os.path.join(MODEL_DIR, "classes.npy")
-
-class ClassificationHead(nn.Module):
-    def __init__(self, in_dim, num_classes, hidden_dim=256, dropout=0.3):
-        super().__init__()
-        self.net = nn.Sequential(
-            nn.Dropout(dropout),
-            nn.Linear(in_dim, hidden_dim),
-            nn.ReLU(),
-            nn.Dropout(dropout),
-            nn.Linear(hidden_dim, num_classes)
-        )
-
-    def forward(self, x):
-        return self.net(x)
+BASE_DIR = Path(__file__).resolve().parent
+MODEL_PATH = BASE_DIR / "model"
+CLASS_MAPPING_PATH = MODEL_PATH / "class_mapping.json"
 
 class ModelManager:
     def __init__(self):
-        self.device = "cuda" if torch.cuda.is_available() else "cpu"
-        self.device_name = torch.cuda.get_device_name(0) if self.device == "cuda" else "CPU"
+        self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self.device_name = torch.cuda.get_device_name(0) if self.device.type == "cuda" else "CPU"
         
-        if self.device == "cuda":
-            print(f"Device: CUDA\nGPU: {self.device_name}")
-        else:
-            print("Device: CPU")
-            
-        self.backbone = None
-        self.preprocess_val = None
-        self.classifier_head = None
-        self.class_names = None
+        self.processor = None
+        self.model = None
         self.is_loaded = False
+        self.num_classes = 0
 
     def load_models(self):
-        print(f"Loading OpenCLIP MODA backbone on {self.device}...")
+        print(f"Loading Fashion-Product-articleType model on {self.device}...")
+        
+        if not MODEL_PATH.exists():
+            print(f"Model directory not found at {MODEL_PATH}.")
+            self.is_loaded = False
+            return
+            
         try:
-            # Load the pretrained MODA backbone
-            self.backbone, _, self.preprocess_val = open_clip.create_model_and_transforms(
-                'hf-hub:HopitAI/moda-fashion-deepfashion2'
-            )
-            self.backbone = self.backbone.to(self.device)
-            self.backbone.eval()
-            print("MODA backbone loaded successfully.")
-
-            # Check if custom model files exist
-            if not os.path.exists(MODEL_PATH) or not os.path.exists(CLASSES_PATH):
-                print(f"Custom model files not found in {MODEL_DIR}.")
-                print("Waiting for smart_fashion_classifier.pth and classes.npy")
-                self.is_loaded = False
-                return
-
-            print("Loading custom classification head...")
-            # Load checkpoint
-            checkpoint = torch.load(MODEL_PATH, map_location=self.device)
+            self.processor = AutoImageProcessor.from_pretrained(str(MODEL_PATH))
+            self.model = AutoModelForImageClassification.from_pretrained(str(MODEL_PATH))
             
-            feature_dim = checkpoint["feature_dim"]
-            num_classes = checkpoint["num_classes"]
+            self.model.to(self.device)
+            self.model.eval()
             
-            # Initialize classification head
-            self.classifier_head = ClassificationHead(
-                in_dim=feature_dim, 
-                num_classes=num_classes
-            )
+            # Verify model
+            self.num_classes = len(self.model.config.id2label)
             
-            # Load state dict
-            self.classifier_head.load_state_dict(checkpoint["classifier_head_state_dict"])
-            self.classifier_head = self.classifier_head.to(self.device)
-            self.classifier_head.eval()
-
-            print("Loading class names...")
-            self.class_names = np.load(CLASSES_PATH, allow_pickle=True).tolist()
+            # Print verification output as requested
+            print("\n==================================================")
+            print("SMART FASHION MODEL")
+            print("==================================================")
+            print("Model:\nFashion-Product-articleType\n")
+            print(f"Classes:\n{self.num_classes}\n")
+            print("Model loaded:\nTrue\n")
+            print(f"Device:\n{self.device_name.upper() if self.device.type == 'cuda' else 'CPU'}")
+            print("==================================================\n")
             
-            # Optionally check if class_names length matches num_classes
-            if len(self.class_names) != num_classes:
-                print(f"Warning: classes.npy has {len(self.class_names)} classes but checkpoint specifies {num_classes}.")
-
+            if self.num_classes != 141:
+                print(f"WARNING: Expected 141 classes, but found {self.num_classes} classes!")
+                
+            # Check class mapping json if it exists
+            if CLASS_MAPPING_PATH.exists():
+                with open(CLASS_MAPPING_PATH, 'r') as f:
+                    class_mapping = json.load(f)
+                    if len(class_mapping) != self.num_classes:
+                        print(f"WARNING: class_mapping.json has {len(class_mapping)} classes, which differs from model config ({self.num_classes})")
+            
             self.is_loaded = True
-            print("Full model pipeline loaded successfully!")
 
         except Exception as e:
             print(f"Error loading models: {e}")
