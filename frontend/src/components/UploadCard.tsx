@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import { UploadCloud, Image as ImageIcon, X } from 'lucide-react';
 
 interface UploadCardProps {
@@ -21,13 +21,13 @@ export const UploadCard: React.FC<UploadCardProps> = ({ onImageSelected, isLoadi
     }
   }, []);
 
-  const validateAndProcessFile = (file: File) => {
+  const validateAndProcessFile = useCallback((file: File) => {
     setError(null);
     
     // Check file type
-    const validTypes = ['image/jpeg', 'image/png', 'image/jpg'];
+    const validTypes = ['image/jpeg', 'image/png', 'image/jpg', 'image/webp'];
     if (!validTypes.includes(file.type)) {
-      setError("Please upload a JPG, JPEG, or PNG image.");
+      setError("Please upload a JPG, JPEG, PNG, or WEBP image.");
       return;
     }
 
@@ -41,7 +41,29 @@ export const UploadCard: React.FC<UploadCardProps> = ({ onImageSelected, isLoadi
     const objectUrl = URL.createObjectURL(file);
     setPreview(objectUrl);
     onImageSelected(file);
-  };
+  }, [onImageSelected]);
+
+  useEffect(() => {
+    const handlePaste = (e: ClipboardEvent) => {
+      if (isLoading) return;
+      
+      const items = e.clipboardData?.items;
+      if (!items) return;
+
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.indexOf('image') !== -1) {
+          const file = items[i].getAsFile();
+          if (file) {
+            validateAndProcessFile(file);
+            break;
+          }
+        }
+      }
+    };
+
+    window.addEventListener('paste', handlePaste);
+    return () => window.removeEventListener('paste', handlePaste);
+  }, [isLoading, validateAndProcessFile]);
 
   const handleDrop = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -119,20 +141,20 @@ export const UploadCard: React.FC<UploadCardProps> = ({ onImageSelected, isLoadi
             <UploadCloud size={40} className={isDragging ? 'text-brand-pink animate-bounce' : ''} />
           </div>
           <p className="mb-3 text-xl font-semibold text-slate-700">
-            Drop your fashion image here
+            Drop or paste your fashion image here
           </p>
           <p className="mb-6 text-sm text-slate-500 font-medium">
             or click to browse from your device
           </p>
           <div className="flex items-center gap-2 text-xs font-medium px-4 py-2 bg-slate-100 text-slate-500 rounded-full">
             <ImageIcon size={14} />
-            <span>JPG • PNG • JPEG • Max 10MB</span>
+            <span>JPG • PNG • JPEG • WEBP • Max 10MB</span>
           </div>
         </div>
         <input 
           type="file" 
           className="hidden" 
-          accept=".jpg,.jpeg,.png,image/jpeg,image/png"
+          accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
           onChange={handleChange}
           disabled={isLoading}
         />

@@ -1,118 +1,128 @@
-# Smart Fashion Classifier
+<div align="center">
+  <h1>✨ Smart Fashion Classifier ✨</h1>
+  <p><i>An AI-powered web application that instantly identifies fashion items from 141 distinct article types using deep learning.</i></p>
+  
+  [![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
+  [![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
+  [![PyTorch](https://img.shields.io/badge/PyTorch-%23EE4C2C.svg?style=for-the-badge&logo=PyTorch&logoColor=white)](https://pytorch.org/)
+  [![Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Models-orange?style=for-the-badge)](https://huggingface.co/)
+</div>
 
-## Overview
+<br />
 
-E-commerce platforms receive large numbers of fashion product images. Manually categorizing products is time-consuming and can lead to inconsistent categorization. 
+## 🌟 Overview
 
-Smart Fashion Classifier automatically predicts the fashion article type from a product image using a modern deep learning vision model. 
+E-commerce platforms receive thousands of fashion product images daily. Manually categorizing these products is time-consuming, expensive, and prone to inconsistency. 
 
-## Features
+**Smart Fashion Classifier** solves this by automatically predicting the fashion article type from a product image using a state-of-the-art vision model. Whether it's a t-shirt, blazer, or suspenders, the AI extracts visual features and classifies the image instantly with top-5 confidence scores.
 
-- AI fashion image classification
-- 141 article types
-- Men and women fashion products
-- Boys and girls products
-- Unisex products
-- Top-5 predictions
-- Confidence scores
-- Drag-and-drop image upload
-- FastAPI inference API
-- React frontend
-- Local pretrained model
+---
 
-## Dataset
+## 🚀 Features
 
-This project utilizes the **Fashion Product Images Dataset** context for classification targets. 
+- **🧠 Advanced AI Classification:** Classifies images into **141 distinct fashion article types**.
+- **⚡ Real-Time Predictions:** Instant inference providing the **Top 5 most likely categories** with confidence percentages.
+- **🎨 Modern UI/UX:** A beautiful, responsive React frontend with drag-and-drop and **clipboard paste** capabilities.
+- **🔌 RESTful API:** A fast, robust backend powered by FastAPI that seamlessly handles image processing and model inference.
+- **🔒 Privacy First:** All inference runs **locally** on your machine. No images are sent to external third-party APIs.
 
-The dataset contains approximately 44K product records and metadata including gender, master category, subcategory, article type, colour, season, year and usage.
+---
 
-- **Target:** `articleType`
+## 🛠️ Technology Stack
 
-*Note: The dataset was used for evaluation and development. It is NOT required at runtime, as the application relies entirely on the fine-tuned pretrained model.*
+| Component | Technologies Used |
+| :--- | :--- |
+| **Frontend** | React, TypeScript, Tailwind CSS, Lucide Icons, Vite |
+| **Backend** | Python, FastAPI, Uvicorn |
+| **AI / ML** | PyTorch, Hugging Face `transformers` (`AutoImageProcessor`, `AutoModelForImageClassification`), PIL |
 
-## Pretrained Model
+---
 
-- **Model:** `prithivMLmods/Fashion-Product-articleType`
+## 📊 Dataset & Pretrained Model
 
-The model is based on the SigLIP vision architecture and is already fine-tuned for 141 fashion article types. The local model is stored in:
+This project is built upon high-quality open-source datasets and models:
 
-`backend/model/`
+### 📸 The Dataset
+**[Fashion Product Images Dataset (Kaggle)](https://www.kaggle.com/datasets/paramaggarwal/fashion-product-images-dataset)**  
+The classification targets and evaluation metrics are based on this comprehensive dataset, containing approximately 44,000 product records with rich metadata (gender, master category, subcategory, article type, color, season, etc.). 
 
-## Model Files
+### 🤖 The Model
+**[prithivMLmods/Fashion-Product-articleType (Hugging Face)](https://huggingface.co/prithivMLmods/Fashion-Product-articleType?utm_source=chatgpt.com)**  
+The application utilizes a fine-tuned version of the **SigLIP** (Sigmoid Loss for Language Image Pre-Training) vision architecture. It has been specifically trained to recognize the 141 article types present in the dataset. 
 
-The `backend/model/` directory must contain:
-- `model.safetensors`: The model weights.
-- `config.json`: The model architecture and label mappings (id2label).
-- `preprocessor_config.json`: Configuration for the AutoImageProcessor.
-- `class_mapping.json`: A reference file containing the mapping of class indices to names.
+*Note: The application is optimized for standard e-commerce catalog photos (clothing items isolated on bright/white backgrounds). Testing the model on complex real-world photos or selfies with dark/cluttered backgrounds may result in out-of-distribution (OOD) predictions.*
 
-## Architecture
+---
 
-User
- ↓
-React Frontend
- ↓
-FastAPI
- ↓
-AutoImageProcessor
- ↓
-Fashion Product Article Type Model
- ↓
-Softmax
- ↓
-Top-5 Predictions
- ↓
-Frontend
+## ⚙️ How It Works (Architecture)
 
-## Backend Setup
+1. **Upload / Paste:** The user drops or pastes an image into the React frontend.
+2. **API Request:** The image is sent to the FastAPI backend via a `multipart/form-data` POST request.
+3. **Preprocessing:** The image is decoded into RGB bytes and passed to the Hugging Face `AutoImageProcessor`.
+4. **Inference:** The tensor is fed into the local `AutoModelForImageClassification` (SigLIP architecture).
+5. **Softmax & Top-K:** The raw logits are converted into probabilities using Softmax, and the Top-5 predictions are extracted.
+6. **Result:** The JSON response is sent back and elegantly displayed on the UI.
+
+---
+
+## 💻 Setup & Installation
+
+### 1. Backend Setup (Windows & Linux)
+
+The backend requires Python 3.8+ and runs the FastAPI server.
 
 ```bash
+# Navigate to the backend directory
 cd backend
-python3 -m venv venv
+
+# Create a virtual environment
+python -m venv venv
+
+# Activate the virtual environment
+# On Linux/macOS:
 source venv/bin/activate
+# On Windows:
+venv\Scripts\activate
+
+# Install dependencies
 pip install -r requirements.txt
+
+# Start the FastAPI server
 python -m uvicorn main:app --reload
 ```
+*The backend will be available at `http://localhost:8000`*
 
-## Frontend Setup
+### 2. Frontend Setup
+
+The frontend requires Node.js (v16+).
 
 ```bash
+# Navigate to the frontend directory
 cd frontend
+
+# Install dependencies
 npm install
+
+# Start the Vite development server
 npm run dev
 ```
+*The frontend will be available at `http://localhost:5173`*
 
-## API
+---
+
+## 🌐 API Reference
 
 ### `GET /health`
-Returns the status of the backend and whether the model is loaded successfully.
-```json
-{
-    "status": "ok",
-    "model_loaded": true,
-    "model": "Fashion-Product-articleType",
-    "num_classes": 141,
-    "device": "cpu"
-}
-```
+Returns the status of the backend, the active model, and the hardware device.
 
 ### `GET /categories`
-Returns all 141 supported fashion article type categories dynamically loaded from the model config.
-```json
-{
-    "count": 141,
-    "categories": [
-        "Tshirts",
-        "Shirts",
-        "Casual Shoes",
-        ...
-    ]
-}
-```
+Returns all 141 supported fashion article type categories dynamically loaded from the model's configuration.
 
 ### `POST /predict`
 Submit an image file to receive the top 5 predicted article types.
-**Request:** `multipart/form-data` with `file` key.
+- **Content-Type:** `multipart/form-data`
+- **Body:** `file` (The image file)
+
 **Response:**
 ```json
 {
@@ -128,46 +138,17 @@ Submit an image file to receive the top 5 predicted article types.
             "display_name": "Tshirts",
             "confidence": 94.52
         },
-        ...
+        {
+            "category": "Shirts",
+            "display_name": "Shirts",
+            "confidence": 2.10
+        }
     ]
 }
 ```
 
-## Model Integration
+---
 
-The backend loads the model from the local `backend/model/` directory using Hugging Face Transformers' `AutoImageProcessor.from_pretrained()` and `AutoModelForImageClassification.from_pretrained()`. 
-
-The model is loaded once at application startup to ensure fast inference speeds.
-
-## Project Structure
-```
-backend/
-├── model/
-│   ├── class_mapping.json
-│   ├── config.json
-│   ├── model.safetensors
-│   └── preprocessor_config.json
-├── main.py
-├── model_loader.py
-├── predictor.py
-└── requirements.txt
-frontend/
-├── src/
-│   ├── components/
-│   ├── services/
-│   ├── App.tsx
-│   └── main.tsx
-├── package.json
-└── tailwind.config.js
-```
-
-## Evaluation
-
-The model was evaluated separately on the Fashion Product Images Dataset to ensure accuracy on the 141 classes. 
-
-## Limitations
-
-- Prediction quality heavily depends on image quality, lighting, and angle.
-- Some visually similar fashion categories can be difficult to distinguish.
-- Confidence is a model probability score via softmax, not an absolute guarantee.
-- Model performance depends on the distribution of the input images compared to the training dataset.
+<div align="center">
+  <p>Built for the Neural Networks and Deep Learning (NNDL) Mini Project.</p>
+</div>

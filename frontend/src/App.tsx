@@ -218,13 +218,13 @@ function App() {
           </h2>
           <div className="grid md:grid-cols-4 gap-8">
             {[
-              { num: '01', title: 'Upload', desc: 'Upload a fashion product image.' },
-              { num: '02', title: 'Analyze', desc: 'The pretrained deep learning model extracts visual features.' },
-              { num: '03', title: 'Classify', desc: 'The model predicts the most likely fashion article type.' },
-              { num: '04', title: 'Result', desc: 'Get the predicted category and confidence instantly.' },
+              { num: '01', title: 'Upload', desc: 'Upload a fashion product image.', colorClass: 'from-cyan-400 to-blue-500' },
+              { num: '02', title: 'Analyze', desc: 'The pretrained deep learning model extracts visual features.', colorClass: 'from-purple-400 to-pink-500' },
+              { num: '03', title: 'Classify', desc: 'The model predicts the most likely fashion article type.', colorClass: 'from-orange-400 to-rose-400' },
+              { num: '04', title: 'Result', desc: 'Get the predicted category and confidence instantly.', colorClass: 'from-emerald-400 to-teal-500' },
             ].map((step, i) => (
               <div key={i} className="relative group">
-                <div className="text-6xl font-black text-slate-100 mb-4 transition-colors group-hover:text-brand-pink/10">
+                <div className={`text-6xl font-black mb-4 bg-clip-text text-transparent bg-gradient-to-br transition-all duration-300 ${step.colorClass} opacity-60 group-hover:opacity-100 group-hover:scale-110 origin-left`}>
                   {step.num}
                 </div>
                 <h3 className="text-xl font-bold text-slate-800 mb-2">{step.title}</h3>
